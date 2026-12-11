@@ -35,6 +35,8 @@ Everything below is on `main`, deployed and verified (Vercel Ready, every path 4
 
 **Later (2026-10-20, pushed in `fbc79bf`, Production Ready):** extra admin passwords. Any Vercel env var named `ADMIN_PASSWORD_<name>` (the owner added one for a collaborator) is another admin's own password: same powers as `ADMIN_PASSWORD` (run synthesis, unlock tabs, test tools), own session cookie, so changing/removing one logs out only that person (`adminPasswords()` in `api/_shared.js`). The collaborator's name is deliberately not in the repo. Not tested live with the real password. A new env var needs a Redeploy to take effect. Tests: 21 suites pass.
 
+**2026-12-11:** owner rotated `ANTHROPIC_API_KEY` (new key in Vercel + `.env.local`; local key verified accepted by Anthropic; Production redeployed, Ready; gate re-checked: `/` 200 login, `/og-image.jpg` 200, rest 401). Old key deleted by the owner. A changed Vercel env var only takes effect after Redeploy of the blue Production row (confirm in the pop-up).
+
 **Open / next:**
 1. Review the new v2 for fairness the same way as the first one (compare each credited name with that person's own text). Not done yet: the owner walked away during the run; the removal count was not seen and is not stored.
 2. Owner decision: individual submissions that are only a link (e.g. a GitHub URL) are ignored by the AI; people should submit their text instead (no code change wanted).
@@ -62,7 +64,7 @@ Password-gated crew web app for the Burning Man AI Constitution. Plain HTML/CSS/
 - **Do not commit or push unless the owner says so** ("commit and push"). Before pushing: run the secret scan (`git diff --cached | grep -E "sk-ant-|sb_secret_|eyJ"` should only show the public anon key), then after pushing, wait ~50 s and curl-check the live site is still gated (every path returns 401 without the cookie).
 - **Never print, commit or ask for secrets.** Server-only: `ANTHROPIC_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`, `SITE_PASSWORD` (`ADMIN_KEY` is retired). For local one-off scripts the owner pastes keys into the git-ignored `.env.local` themselves (Vercel "Secret" values cannot be pulled); never print them. Only the Supabase **anon** key is in the repo (`public/config.js`).
 - **SQL changes** go in `supabase-setup.sql`, idempotent, and the owner must run them in the Supabase SQL Editor **before** the frontend that needs them is pushed. Say so explicitly.
-- **After pushing, confirm Vercel really built it**: `npx --no-install vercel ls` (project is linked in `.vercel/`) should show a new `Ready` Production deployment a minute later. Once a push reached GitHub (after GitHub 500 errors) but Vercel never built it; an empty commit (`git commit --allow-empty` + push) re-triggered the build. A GitHub `Internal Server Error` on push is usually transient: retry after a minute.
+- **After pushing, confirm Vercel really built it**: `npx --yes vercel@latest ls` (project is linked in `.vercel/`; the CLI is not installed, only npx-cached, and the cache gets cleared; `ls` works without login, `env ls` needs `vercel login`) should show a new `Ready` Production deployment a minute later. Once a push reached GitHub (after GitHub 500 errors) but Vercel never built it; an empty commit (`git commit --allow-empty` + push) re-triggered the build. A GitHub `Internal Server Error` on push is usually transient: retry after a minute.
 - **Run `cd tests && npm test` after every change** and report results honestly (all suites currently pass). Extend a suite when behaviour changes. The tests use fakes, so they cannot judge real model output.
 - Explain things for a **non-expert owner**: plain language, exact click paths, say what was and wasn't verified.
 - Pillar names live in two places: `public/pillars.js` and `api/_shared.js`. Keep in sync.
@@ -78,7 +80,7 @@ Password-gated crew web app for the Burning Man AI Constitution. Plain HTML/CSS/
 - `tests/` has its own `package.json` so Vercel never installs Playwright/PGlite.
 - Never run two browser test files against one harness: leftover fake data breaks the second. `npm test` starts a fresh harness per suite.
 - When a step pre-fills an on-screen field (e.g. transcript title from a file name), set the DOM box too (`wzSetTitle`), or `render()` copies the old empty value back.
-- Vercel can finish a deploy within seconds of the push: compare the deployment's `created` time with the commit time (`npx --no-install vercel inspect <url>`) rather than assuming the newest entry is older.
+- Vercel can finish a deploy within seconds of the push: compare the deployment's `created` time with the commit time (`npx --yes vercel@latest inspect <url>`) rather than assuming the newest entry is older.
 
 ## Identity architecture (deployed 2026-10-06)
 - Real participants use Supabase passwordless email OTP. The SDK owns persistent/refreshing sessions; never manually store Auth tokens.
